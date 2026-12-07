@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="is">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>body{margin:0}</style>
+<title>Saga alheimsins</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap">
+<style>
+/* Layout: clock stays fixed (left on desktop, top on phone); events scroll and fly past beside it. Deliberately dark: the subject is space. */
+:root{color-scheme:dark;--bg:#05070f;--fg:#eef1fa;--soft:#b4bcd3;--line:#ffffff24;--glass:#0d1122b8;--h:265;
+--accent:hsl(var(--h) 92% 74%);--disp:"Space Grotesk",system-ui,sans-serif;--body:system-ui,-apple-system,"Segoe UI",sans-serif}
+@property --h{syntax:'<number>';inherits:true;initial-value:265}
+html{scroll-behavior:smooth;background:var(--bg)}
+body{background:var(--bg);color:var(--fg);font:1.0625rem/1.65 var(--body);transition:--h .8s}
+*{box-sizing:border-box}
+#sky{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#glow{position:fixed;inset:0;pointer-events:none;background:radial-gradient(60vmax 60vmax at 22% 55%,hsl(var(--h) 80% 45%/.28),transparent 70%)}
+.wrap{position:relative;overflow-x:clip;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+a{color:var(--accent)}
+a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.top{position:fixed;z-index:6;top:calc(env(safe-area-inset-top,0px) + 12px);right:calc(env(safe-area-inset-right,0px) + 16px)}
+.top a{display:block;padding:6px 14px;border-radius:99px;background:var(--glass);backdrop-filter:blur(18px) saturate(180%);-webkit-backdrop-filter:blur(18px) saturate(180%);border:1px solid var(--line);color:var(--fg);text-decoration:none;font-size:.85rem}
+.top a:active{transform:scale(.96)}
+h1,h2,.time,#read{font-family:var(--disp)}
+header{max-width:46rem;margin:0 auto;min-height:88svh;display:flex;flex-direction:column;justify-content:center;gap:1.25rem;padding-block:4rem}
+h1{font-size:clamp(2.6rem,8vw,5.5rem);line-height:1.02;letter-spacing:-.03em;margin:0;text-wrap:balance;overflow-wrap:anywhere}
+.by{display:flex;flex-direction:column;gap:.15rem;color:var(--soft);border-bottom:1px solid var(--line);padding-bottom:1.25rem;font-size:.95rem}
+.by strong{font:700 clamp(1.6rem,4.5vw,2.4rem)/1.2 var(--disp);color:var(--fg);letter-spacing:-.015em}
+header p{margin:0;color:var(--soft);max-width:60ch}
+.go{align-self:flex-start;margin-top:1rem;font-family:var(--disp);color:var(--accent);text-decoration:none}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(1rem,5vw,5rem);max-width:76rem;margin:0 auto}
+.side{position:sticky;top:0;height:100vh;height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem;align-self:start}
+#clock{width:min(100%,66vh,34rem);height:auto;aspect-ratio:1;overflow:visible;--z:1}
+#clock .face{fill:#ffffff08;stroke:var(--line)}
+#clock .tick{stroke:#ffffff55;stroke-width:1}
+#clock .tick.big{stroke:#fff;stroke-width:calc(2.5px / var(--z))}
+#clock text{fill:var(--soft);font-family:var(--disp);font-weight:500;font-size:calc(17px / var(--z));text-anchor:middle;dominant-baseline:central}
+#arc{fill:none;stroke:var(--accent);stroke-width:calc(5px / var(--z));stroke-linecap:round}
+.dot{fill:var(--bg);stroke:var(--accent);stroke-width:1.5;cursor:pointer}
+.dot.past{fill:var(--accent)}
+.dot.now{fill:#fff;stroke:#fff}
+.hand{stroke-linecap:round}
+#hh{stroke:#fff;stroke-width:calc(7px / var(--z))}#mh{stroke:#fff;stroke-width:calc(4px / var(--z))}
+#read{font-size:clamp(1.5rem,3.4vw,2.6rem);font-variant-numeric:tabular-nums;letter-spacing:-.01em;line-height:1}
+section.ev{min-height:100vh;min-height:100svh;display:flex;align-items:center;padding-block:12vh;scroll-margin-top:0}
+.card{min-width:0;max-width:36rem;transform-origin:left center;overflow-wrap:break-word}
+.time{display:block;color:var(--accent);font-size:clamp(2rem,4.6vw,3.6rem);font-weight:700;letter-spacing:-.02em;line-height:1.1;font-variant-numeric:tabular-nums}
+h2{font-size:clamp(1.5rem,2.8vw,2.25rem);line-height:1.15;letter-spacing:-.015em;margin:.4rem 0 1rem;text-wrap:balance}
+.sum{font-size:1.2rem;line-height:1.5;font-weight:600;margin:0 0 1rem;white-space:pre-line}
+.det{margin:0;color:var(--soft)}
+footer{max-width:52rem;margin:0 auto;padding-block:5rem 4rem;position:relative}
+footer h2{margin-top:0}
+footer ol{list-style:none;padding:0;margin:0;display:grid;gap:1rem;font-size:.9rem;color:var(--soft)}
+footer li{padding-left:2rem;text-indent:-2rem;overflow-wrap:anywhere}
+@media (max-width:760px){
+ .stage{display:block}
+ .side{height:auto;z-index:4;top:env(safe-area-inset-top,0px);padding-block:10px;gap:.4rem;margin:0 -16px;background:var(--glass);backdrop-filter:blur(18px) saturate(180%);-webkit-backdrop-filter:blur(18px) saturate(180%);border-bottom:1px solid var(--line)}
+ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+ #clock{width:min(52vw,26vh)}
+ #clock text{font-size:calc(22px / var(--z))}
+ #read{font-size:1.35rem}
+ section.ev{min-height:70svh;align-items:flex-start;padding-block:2.5rem}
+ .card{transform-origin:center top}
+ .top{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 12px)}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.card{transform:none!important;opacity:1!important}body{transition:none}}
+@media (prefers-reduced-transparency:reduce){.side,.top a{background:var(--bg);backdrop-filter:none}}
+</style>
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas><div id="glow" aria-hidden="true"></div>
+<nav class="top" lang="is"><a href="#heimildir">Heimildir</a></nav>
+<div class="wrap" lang="is">
+<header>
+<div class="by"><strong>Arnór Tinni Jónsson</strong><span>Færniflipp · <time datetime="2026-12-07">7. desember 2026</time></span><span>Kennarar: Steinbjörn Logason, Einar Þór Jóhannsson og Einar Bjarnason</span></div>
+<h1>Saga alheimsins á tólf klukkustundum</h1>
+<p>Miklihvellur er eðlisfræðikenning og vísindaleg útskýring á fyrstu árum alheimsins. Atburðir á tímalínu klukkunnar eru öll afleiðingar miklahvells samkvæmt stærðfræði, stjörnufræði og eðlisfræðingunum Aleksandr Friedmann, Georges Lemaître og George Gamow.</p><p>Kenningin um miklahvell reiðir sig á tveimur óstaðfestum kenningum sem settar voru fram fyrir löngu af þeim Albert Einstein og Edward Arthur Milne.</p>
+<a class="go" href="#e0">Skrunaðu niður og settu klukkuna af stað ↓</a>
+</header>
+<main class="stage">
+<div class="side">
+<svg id="clock" viewBox="-200 -200 400 400" role="img" aria-label="Tólf tíma klukka sem sýnir tíma atburðarins"></svg>
+<div id="read">00:00</div>
+</div>
+<div><section class="ev" id="e0"><article class="card"><span class="time">00:00</span><h2>Miklihvellur</h2><p class="det">Fyrir 13,8 milljörðum ára síðan þá var örlítill ofurheitur og ofurþéttur staður sem stækkaði. Hann var samt ekki „staður“ því staður (staðsetning í rúmi þar sem e-ð er) var ekki til fyrr en eftir að það gerðist. Útvíkkunin leiddi til hraðskreiðrar útbreiðslu rúmsins sjálfs.</p></article></section>
+<section class="ev" id="e1"><article class="card"><span class="time">00:01</span><h2>Fyrstu frumeindirnar verða til (vetni og helíum)</h2><p class="det">Í kringum 380.000 ár eftir miklahvell þá hafði heimurinn kólnað frá 10³² kelvin (u.þ.b. 100 milljarðar billjón billjón gráða) í kringum 2.727 gráður Celsíus. Það er einmitt hitastigið þegar kjarnar frumeinda geta fangað rafeindir og þar af leiðandi búið til fyrstu frumeindirnar. Þetta hafði tvær afleiðingar fyrir heiminn. Fyrsta er sú að það voru ekki til nógu margar lausar rafeindir til að dreifa ljósinu. Geimþokunni létti og alheimurinn varð gegnsær og ljós gat í fyrsta sinn ferðast langar leiðir. Önnur afleiðingin er að nýju frumeindirnar bjuggu til ljósgeislun sem er kölluð örbylgjubakgrunnur í dag. Það er elsta ljós alheimsins.</p></article></section>
+<section class="ev" id="e2"><article class="card"><span class="time">00:05</span><h2>Fyrstu stjörnurnar og vetrarbrautirnar myndast</h2><p class="det">Alls staðar í kringum alheiminn voru gasþyrpingar á sumum stöðum fleiri en aðrir. Því massameiri og þykkari þessar gasþyrpingar urðu því meira efni drógu þær til sín til að verða meira massameiri. Og því þykkari sem þær urðu því heitari urðu þær í kjarnanum alveg þangað til að hlutur sem kallast kjarnasamruni gerðist. Þá urðu gasþyrpingarnar að fyrstu stjörnunum. Þær voru milljón sinnum bjartari og 30 til 300 sinnum massameiri en sólin okkar. Yfir nokkur hundruð milljón ára þá söfnuðust saman stjörnurnar og mynduðu fyrstu vetrarbrautirnar.</p></article></section>
+<section class="ev" id="e3"><article class="card"><span class="time">3:30</span><h2>Vetrarbrautir verða til</h2><p class="det">Fyrir u.þ.b. 13 milljörðum ára (1,5 milljarða ára eftir miklahvell) byrjuðu fyrstu stjörnur Vetrarbrautarinnar okkar að myndast. Við vitum það m.a. vegna könnunar sem þeir Maosheng Xiang og Hans-Walter Rix gerðu með því að ákvarða aldurinn á 250.000 stjarna og tímasetja aldur á þykku og þunnu diska vetrarbrautarinnar sem virka eiginlega eins og lög í trjábörk þar sem elstu stjörnurnar eru innst inni í þykka disknum en yngri stjörnurnar eru á þunna.</p></article></section>
+<section class="ev" id="e4"><article class="card"><span class="time">9:15</span><h2>Sólkerfið okkar verður til</h2><p class="det">Fyrir u.þ.b. 4,6 milljörðum ára, 9 milljörðum ára eftir að vetrarbrautin okkar myndaðist þá togaði þyngdarkrafturinn gas og geimryk saman sem varð massameira þangað til að kjarnasamruni gerðist og sólin okkar varð til.</p></article></section>
+<section class="ev" id="e5"><article class="card"><span class="time">9:30</span><h2>Jörðin verður til</h2><p class="det">Þegar sólin okkar var að myndast þá dró hún mikið af gasi og geimryki til sín. Það allt byrjaði svo að snúast og fletjast út í stóra diskalaga skífu í kringum sólina. Pláneturnar Merkúríus, Venus, Jörðin og Mars voru búnar til þegar geimrykið og grjót sem var að snúast í kringum sólina skall og festist saman þangað til það var orðið nógu stórt til að bera titilinn pláneta. Hinar fjórar pláneturnar voru gerðar þegar mikið magn af gasi eins og vetni og helíum komu saman og mynduðu hringlaga gasplánetu.</p></article></section>
+<section class="ev" id="e6"><article class="card"><span class="time">9:40</span><h2>Höfin myndast</h2><p class="det">Fyrir 4,2 milljörðum ára síðan þá var jörðin ennþá brennandi heit, alltof heit fyrir rennandi vatn. Allt vatnið sem var á jörðinni á þessum tíma var gufa sem kom frá eldgosum. En loks þegar jörðin kólnaði undir 100 °C þá breyttist öll gufan í ský og lengsta rigning í sögunni fór af stað. Rigningin helltist niður stanslaust í milljónir ára og það gerði fyrstu höf jarðarinnar. Ef ekki hefði verið fyrir þessa rigningu þá hefði líf aldrei orðið að veruleika á jörðinni. Og það er ótrúlegt og magnað að jörðin gerði þetta því eins og Steinbjörn Logason (2013, bls. 34) orðar það: „Lífið sjálft er sköpun og í raun eitt stórt listaverk“.</p></article></section>
+<section class="ev" id="e7"><article class="card"><span class="time">9:50</span><h2>Fyrsta lífið</h2><p class="det">Við vitum að líklega voru dreifkjörnungar fyrstu form frumlífs á jörðinni og að þeir voru til í milljarða ára áður en fyrstu plönturnar og dýrin birtust. Við vitum líka að jörðin fyrir 4 milljörðum ára síðan var gífurlega öðruvísi andrúmsloft sem var viðkvæmari sólargeislun sem þýðir að fyrstu lífverurnar lifðu örugglega á verndaðri stöðum á jörðinni t.d. djúpt niðri í sjónum eða djúpt ofan í jörðinni.</p></article></section>
+<section class="ev" id="e8"><article class="card"><span class="time">10:45</span><h2>Ljóstillífun hefst</h2><p class="det">Yfirþyrmandi sönnunargögn benda til þess að ljóstillífun átti uppruna sinn frá „innfrumusamlífi“ lífvera sem líktust blábakteríum sem urðu svo að grænukornum að lokum. Með öllum þessum nýju grænukornum sem voru að framkvæma ljóstillífun á fullu óx súrefnismagn andrúmsloftsins verulega.</p></article></section>
+<section class="ev" id="e9"><article class="card"><span class="time">11:00</span><h2>Stóra súrefnisbyltingin</h2><p class="det">Fyrstu 2 milljarða ára af sögu jarðarinnar þá var andrúmsloftið með næstum því ekkert súrefni, en þegar blábakteríurnar og grænukornin komu þá byggðist súrefnið upp hratt. Fyrir flestar örverur á jörðinni á þessum tíma var þessi stórkostlegi atburður hræðilegur vegna þess að súrefni var eitrað fyrir þau. Þegar súrefni byggðist upp í efri andrúmsloftinu þá breytti sólargeislun því í óson sem ver jörðina gegn banvænni útfjólublárri (UV) geislun.</p></article></section>
+<section class="ev" id="e10"><article class="card"><span class="time">11:25</span><h2>Fyrstu kjarnfrumungarnir (Eukaryotes)</h2><p class="det">Fyrstu frumurnar með kjarna urðu til fyrir u.þ.b. 2 milljörðum ára síðan. Það byrjaði alltaf með stærri fornfrumu sem „gleypti“ minni frumu en í staðinn fyrir að borða hana þá mynduðu þær samstarf sem varð að heilkjörnungi (eukaryote). Þetta skref í þróun var eitt af þeim mikilvægustu því að öll flókin lífform sem til eru í heiminum eru byggð frá heilkjörnungafrumum og án þeirra hefði líf á jörðinni verið örsmátt að eilífu.</p></article></section>
+<section class="ev" id="e11"><article class="card"><span class="time">11:35</span><h2>Fyrstu fjölfrumungarnir verða til</h2><p class="det">Fyrsti fjölfrumungurinn sem varð til fyrir u.þ.b. 1,2 milljörðum ára síðan var Bangiomorpha pubescens, hann er rauðþörungur sem fundinn var í 1,2 milljarða ára gömlum steinum í Norður-Kanada. Þetta var fyrsta lífveran sem hafði sérhæfðar frumur fyrir mismunandi verkefni eins og t.d. akkeri til að halda sér fast í sjávarbotninn. Fjölfrumungar urðu til þegar heilkjörnungar festu sig við hvort annað og fengu sérhæfð verkefni alveg þangað til að þau gátu ekki lifað af sjálf svo þau reiddu sig hver á annan.</p></article></section>
+<section class="ev" id="e12"><article class="card"><span class="time">11:36</span><h2>Kynæxlun verður til</h2><p class="det">Fyrstu 2 milljarða ára á jörðinni þá afrituðu einföldu einfrumulífverurnar sig. En koma kynæxlunar sem kom fram á þeim tíma setti þróunina heldur betur á fulla ferð. Líffræðingar halda að kynæxlun byrjaði vegna þess að kjarnfrumurnar sem voru með skemmt DNA vildu ekki að afkvæmi þeirra myndu líka hafa það svo þær tóku 50/50 sénsinn á að afkvæmið myndi fá DNA-ið frá hinni kjarnfrumunni.</p></article></section>
+<section class="ev" id="e13"><article class="card"><span class="time">11:45</span><h2>Fyrstu einföldu dýrin</h2><p class="det">Fyrstu einföldu dýrin urðu til fyrir u.þ.b. 600 milljónum ára síðan og gott dæmi um það er svampur. Dýrin á þeim tíma voru alls ekki eins og dýr í dag. Þau höfðu ekki tennur, bein eða augu, dýrin á þeim tíma höfðu ekki einu sinni heila. Það sem var nýtt þá og viðgengst enn í dag er dýr að éta aðrar lífverur til að lifa af. Fyrstu dýrin til þess að gera það voru dýr eins og svampurinn sem dældi sjó í gegnum götótta líkamann sinn til að veiða bakteríur og einfruma þörunga. Annað dæmi um eitt af fyrstu dýrum sem borðaði lífverur er Dickinsonia, það var hafsbotnsvera í laginu eins og pönnukaka sem gleypti í sig einfrumulífverur á hafsbotninum.</p></article></section>
+<section class="ev" id="e14"><article class="card"><span class="time">11:52</span><h2>Kambríumsprengingin</h2><p class="det">Um 541 milljónum ára síðan þegar súrefnið var búið að byggjast upp í langan tíma var loksins komið nóg til að styðja við stærri lífverur. Fyrstu rándýrin komu líka á þessum tíma sem þýddi að aðrar dýrategundir þurftu að aðlagast m.a. með því að mynda skeljar til þess að verja sig. Skeljarnar reyndust líka mannkyninu vel því skeljar varðveitast mjög vel sem steingervingar.</p></article></section>
+<section class="ev" id="e15"><article class="card"><span class="time">11:55</span><h2>Fyrstu plönturnar á landi</h2><p class="det">Fyrir 470 milljónum ára á Ordóvísíum-tímabilinu þá komu fyrstu plönturnar frá hafinu og upp á land. Þetta var mikilvægt skref í þróun jarðar því gróðurinn opnaði marga möguleika fyrir landið m.a. að fá dýralíf á land. Plönturnar breyttu yfirborðinu heldur betur til góðs því að þær breyttu bera berginu sem þá stóð á jörðinni í mjúkan jarðveg tilvalinn fyrir lífverur. Plönturnar stuðluðu líka að auknu súrefni fyrir andrúmsloftið.</p></article></section>
+<section class="ev" id="e16"><article class="card"><span class="time">11:56</span><h2>Fyrstu dýrin á landi (Froskdýr/Amphibians og skordýr/Insects)</h2><p class="det">Fyrir um það bil 400 milljónum ára fóru fyrstu dýrin að stíga stórt skref með því að fara úr sjónum og upp á land. Plönturnar höfðu þá verið í 70 milljón ár upp á landi svo nóg var af gróðri fyrir dýrin til að nota sem skjól og mat. Dýrin sem flúðu sjóinn gerðu það aðallega vegna flótta frá rándýrum og vegna úrvalsins af nýja matnum sem plönturnar höfðu upp á að bjóða. Fyrstu dýrin sem fóru upp á land voru lítil og tengd skordýrum en seinni tegundin af dýrum sem fóru líktust froskum verulega.</p></article></section>
+<section class="ev" id="e17"><article class="card"><span class="time">11:57</span><h2>Stóri dauðinn</h2><p class="det">Í kringum 252 milljónum ára síðan þá upplifði jörðin versta fjöldaútdauða-atburð í sögunni. Margir sem halda að smástirnið sem drap risaeðlurnar var vont vita ekki um stóra dauðann. Yfir 90% af sjávardýrum og í kringum 70% af landdýrum dóu út. En hvað gerðist? Það var Síberíuflæðibasaltið sem er stórt eldvirknisvæði sem gaus án þess að stoppa í hundruð þúsunda ára. Það eyðilagði andrúmsloftið og hitaði sjóinn nálægt miðbaugnum í 40 gráður Celsíus eins og heitur pottur.</p></article></section>
+<section class="ev" id="e18"><article class="card"><span class="time">11:58</span><h2>Risaeðlurnar verða til</h2><p class="det">Fyrir u.þ.b. 230 milljónum ára þá komu fyrstu risaeðlurnar í heiminn. Risaeðlurnar myndu gjörbreyta heiminum þar sem þær voru topprándýr heimsins. Risaeðlur voru öðruvísi en skriðdýraforfeður sínir á þann hátt að líkaminn þeirra hafði þróast og aðlagast þurrlendi með því að hafa uppréttari fætur og sérhæfð liðmót í mjöðminni til þess að gera þeim kleift að hlaupa á tveimur fótum.</p></article></section>
+<section class="ev" id="e19"><article class="card"><span class="time">11:59:10</span><h2>Risaeðlurnar deyja út</h2><p class="det">Risaeðlurnar höfðu tekið yfir heiminn og voru óstöðvandi, þangað til einn daginn fyrir 66 milljónum ára þegar risavaxið smástirni (10–15 km þvermál) klessti á jörðina nálægt Mexíkó í dag. Aðeins sekúndum eftir áreksturinn þá urðu miklir jarðskjálftar og risavaxnar flóðbylgjur eyðilögðu nálæg svæði. Brennandi grjót flaug líka um allan heim og kveikti skógarelda víða. Eftir áreksturinn komu þykk ský af ryki og sóti sem lokuðu fyrir sólina í marga mánuði eða jafnvel ár. Það leiddi til þess að allar land-, flug- og stóru sjávarrisaeðlurnar dóu út en minni dýr eins og fuglar og lítil spendýr lifðu af. Nú höfðu risaeðlur sem stjórnuðu landi, sjó og lofti og að mínu mati voru hápunktur líkamlegrar þróunar dáið og ekkert dýr síðan hefur jafnast á við þær.</p></article></section>
+<section class="ev" id="e20"><article class="card"><span class="time">11:59:20</span><h2>Spendýr og fuglar fjölga sér mikið</h2><p class="det">Stuttu eftir að risaeðlurnar dóu út þá stigu spendýrin og fuglarnir upp og stækkuðu verulega. Nú var tilvalinn tími fyrir minni dýrin að þróast því þau þurftu ekki að hafa áhyggjur af risaeðlunum lengur.</p></article></section>
+<section class="ev" id="e21"><article class="card"><span class="time">11:59:50</span><h2>Fyrstu mannaparnir (hominids) koma fram</h2><p class="det">Fyrir um það bil 2,5 til 2,8 milljónum ára síðan þá komu fyrstu fulltrúar Homo-tegundarinnar fram í Afríku. Margar gerðir voru af Homo-tegundinni. Góð dæmi um það eru Homo habilis og Homo erectus. Homo habilis er fyrsta tegundin sem byrjaði að búa til og nota verkfæri til að fá mat og lifa. Á þessum tíma þegar Homo habilis var að þróast hratt þá stækkaði heilinn verulega frá 400 cm³ sem forfeður þeirra (Australopithecus) voru með og alveg upp í 700 cm³.</p></article></section>
+<section class="ev" id="e22"><article class="card"><span class="time">11:59:59</span><h2>Hinn vitiborni maður (Homo sapiens) kemur fram</h2><p class="det">Fyrir 200.000 árum eftir að Australopithecus hafði þróast í Homo habilis sem hafði þróast í Homo erectus þróaðist Homo erectus loks í Homo sapiens sem við erum í dag. En önnur tegund þróaðist líka af Homo erectus og það er Homo neanderthalensis. Neanderdalsmaðurinn flutti til Evrópu og aðlagaðist umhverfinu þar á meðan Homo sapiens héldu sér í Afríku. En fyrir 30–40 þúsund árum þá varð Homo sapiens eina tegundin eftir, en samt átti sér stað blöndun á milli hópanna um tíma sem þýðir að líklega ert þú og ég sem erum frá Evrópu með 1–2 prósent neanderdalsmanna-DNA.</p></article></section>
+<section class="ev" id="e23"><article class="card"><span class="time">11:59:59.95</span><h2>Mannkynssagan hefst</h2><p class="det">Fyrir 5000 árum var mannkynið nógu háþróað að fyrstu ritin voru gerð í Mesópótamíu. Ritmál breytti sögunni gífurlega á góðan hátt vegna þess hve vel það varðveitist og maður fær beina sýn í samfélagið í staðinn fyrir að þurfa að giska á allt eða rannsaka eitthvað of mikið eins og með steingervingana og risaeðlurnar.</p></article></section>
+<section class="ev" id="e24"><article class="card"><span class="time">11:59:59.9935</span><h2>Eldurinn í Bókasafni Alexandríu</h2><p class="det">Árið 48 f.Kr. þá kveikti hann Júlíus Sesar í skipum á höfn Alexandríu til að verjast gegn stríði en eldurinn breiddist út og í bókasafnið sem hafði hundruð þúsunda af bókum og papírusrúllum með nánast allri þekkingu heimsins á þeim tíma. Enginn í dag veit hve mikilvægt það sem brann var og hvar við værum komin tæknilega í dag ef það hefði ekki brunnið.</p></article></section>
+<section class="ev" id="e25"><article class="card"><span class="time">12:00</span><h2>Ég</h2><p class="sum">Hér fæddist ég.</p><p class="det">Nú eftir þessa 13,8 milljarða ára af þróun er mannkynið á fullu að búa til alls kyns tæki og tól og mannkynið er óstöðvandi.</p></article></section>
+</div>
+</main>
+<footer id="heimildir"><h2>Heimildaskrá</h2><ol><li>Aiyer, K. (2022, 18. febrúar). The Great Oxidation Event: How cyanobacteria changed life. American Society for Microbiology. <a href="https://asm.org/articles/2022/february/the-great-oxidation-event-how-cyanobacteria-change" target="_blank" rel="noopener">https://asm.org/articles/2022/february/the-great-oxidation-event-how-cyanobacteria-change</a></li><li>Blankenship, R. E. (2010). Early evolution of photosynthesis. Plant Physiology, 154(2), 434–438. <a href="https://doi.org/10.1104/pp.110.161687" target="_blank" rel="noopener">https://doi.org/10.1104/pp.110.161687</a></li><li>Boundless. (2024, 23. nóvember). 23.1A: Early eukaryotes. Í General biology (Boundless). Biology LibreTexts. <a href="https://bio.libretexts.org/Bookshelves/Introductory_and_General_Biology/General_Biology_(Boundless)/23%3A_Protists/23.01%3A_Eukaryotic_Origins/23.1A%3A_Early_Eukaryotes" target="_blank" rel="noopener">https://bio.libretexts.org/Bookshelves/Introductory_and_General_Biology/General_Biology_(Boundless)/23%3A_Protists/23.01%3A_Eukaryotic_Origins/23.1A%3A_Early_Eukaryotes</a></li><li>Britannica Editors. (2026, 9. nóvember). Big-bang model. Í Encyclopedia Britannica. <a href="https://www.britannica.com/science/big-bang-model" target="_blank" rel="noopener">https://www.britannica.com/science/big-bang-model</a></li><li>Chiarenza, A. A., Farnsworth, A., Mannion, P. D., Lunt, D. J., Valdes, P. J., Morgan, J. V. og Allison, P. A. (2020). Asteroid impact, not volcanism, caused the end-Cretaceous dinosaur extinction. Proceedings of the National Academy of Sciences, 117(29), 17084–17093. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7382232/" target="_blank" rel="noopener">https://pmc.ncbi.nlm.nih.gov/articles/PMC7382232/</a></li><li>CK-12 Foundation. (2021, 6. mars). 2.12: Organization of cells. Í Introductory biology (CK-12). Biology LibreTexts. <a href="https://bio.libretexts.org/Bookshelves/Introductory_and_General_Biology/Introductory_Biology_(CK-12)/02%3A_Cell_Biology/2.12%3A_Organization_of_Cells" target="_blank" rel="noopener">https://bio.libretexts.org/Bookshelves/Introductory_and_General_Biology/Introductory_Biology_(CK-12)/02%3A_Cell_Biology/2.12%3A_Organization_of_Cells</a></li><li>Conway Morris, S. (2000). The Cambrian "explosion": Slow-fuse or megatonnage? Proceedings of the National Academy of Sciences, 97(9), 4426–4429. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC34314/" target="_blank" rel="noopener">https://pmc.ncbi.nlm.nih.gov/articles/PMC34314/</a></li><li>Dahl, J. L. (2025). The early development of the cuneiform writing system, and its regional adaptation. National Museum of World Writing Academic Series, 2, 286–308. <a href="https://ora.ox.ac.uk/objects/uuid:4e617379-45da-444b-a9aa-1ca2d01f10bf" target="_blank" rel="noopener">https://ora.ox.ac.uk/objects/uuid:4e617379-45da-444b-a9aa-1ca2d01f10bf</a></li><li>Einar Bjarnason. (2024). Glósur um þróun alheimsins og lífs á jörðinni [kennsluefni]. Áslandsskóli. <a href="https://drive.google.com/file/d/1XW1f0pl1hFsYq27nxGz5DtS6nGuF9ubU/view" target="_blank" rel="noopener">https://drive.google.com/file/d/1XW1f0pl1hFsYq27nxGz5DtS6nGuF9ubU/view</a></li><li>George, D. og Blieck, A. (2011). Rise of the earliest tetrapods: An early Devonian origin from marine environment. PLoS ONE, 6(7), grein e22136. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3136505/" target="_blank" rel="noopener">https://pmc.ncbi.nlm.nih.gov/articles/PMC3136505/</a></li><li>Grine, F. E., Mongle, C. S. og Strait, D. S. (2026). An identity for the inscrutable Homo habilis. The Anatomical Record, 309(3), 546–549. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12882051/" target="_blank" rel="noopener">https://pmc.ncbi.nlm.nih.gov/articles/PMC12882051/</a></li><li>Johnson, K. P., Nguyen, N., Sweet, A. D., Boyd, B. M., Warnow, T. og Allen, J. M. (2018). Simultaneous radiation of bird and mammal lice following the K-Pg boundary. Biology Letters, 14(5), grein 20180141. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6012693/" target="_blank" rel="noopener">https://pmc.ncbi.nlm.nih.gov/articles/PMC6012693/</a></li><li>Ksepka, D. T., Stidham, T. A. og Williamson, T. E. (2017). Early Paleocene landbird supports rapid phylogenetic and morphological diversification of crown birds after the K-Pg mass extinction. Proceedings of the National Academy of Sciences, 114(30), 8047–8052. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5544281/" target="_blank" rel="noopener">https://pmc.ncbi.nlm.nih.gov/articles/PMC5544281/</a></li><li>Meneganzin, A., Pievani, T. og Manzi, G. (2022). Pan-Africanism vs. single-origin of Homo sapiens: Putting the debate in the light of evolutionary biology. Evolutionary Anthropology, 31(4), 199–212. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9540121/" target="_blank" rel="noopener">https://pmc.ncbi.nlm.nih.gov/articles/PMC9540121/</a></li><li>NASA. (e.d.). Our solar system: Formation. NASA Science. <a href="https://science.nasa.gov/solar-system/formation/" target="_blank" rel="noopener">https://science.nasa.gov/solar-system/formation/</a></li><li>NASA. (2026, 12. ágúst). Cosmic history. NASA Science. <a href="https://science.nasa.gov/universe/overview/" target="_blank" rel="noopener">https://science.nasa.gov/universe/overview/</a></li><li>Steinbjörn Logason. (2013). Fögnum fjölbreytileikanum: Samþætting listgreina við hefðbundin fög [meistararitgerð, Listaháskóli Íslands]. Skemman. <a href="https://skemman.is/handle/1946/15638" target="_blank" rel="noopener">https://skemman.is/handle/1946/15638</a></li><li>Sues, H.-D. (2016). Dating the origin of dinosaurs. Proceedings of the National Academy of Sciences, 113(3), 480–481. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4725533/" target="_blank" rel="noopener">https://pmc.ncbi.nlm.nih.gov/articles/PMC4725533/</a></li><li>Wellman, C. H. og Gray, J. (2000). The microfossil record of early land plants. Philosophical Transactions of the Royal Society B: Biological Sciences, 355(1398), 717–732. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC1692785/" target="_blank" rel="noopener">https://pmc.ncbi.nlm.nih.gov/articles/PMC1692785/</a></li><li>Zimmer, C. (2013, 12. desember). In search of the first animals. National Geographic. <a href="https://www.nationalgeographic.com/science/article/in-search-of-the-first-animals" target="_blank" rel="noopener">https://www.nationalgeographic.com/science/article/in-search-of-the-first-animals</a></li></ol><p><a href="#">Aftur efst ↑</a></p></footer>
+</div>
+<script>
+const E=[{"time": "00:00", "t": 0.0, "title": "Miklihvellur"}, {"time": "00:01", "t": 60.0, "title": "Fyrstu frumeindirnar verða til (vetni og helíum)"}, {"time": "00:05", "t": 300.0, "title": "Fyrstu stjörnurnar og vetrarbrautirnar myndast"}, {"time": "3:30", "t": 12600.0, "title": "Vetrarbrautir verða til"}, {"time": "9:15", "t": 33300.0, "title": "Sólkerfið okkar verður til"}, {"time": "9:30", "t": 34200.0, "title": "Jörðin verður til"}, {"time": "9:40", "t": 34800.0, "title": "Höfin myndast"}, {"time": "9:50", "t": 35400.0, "title": "Fyrsta lífið"}, {"time": "10:45", "t": 38700.0, "title": "Ljóstillífun hefst"}, {"time": "11:00", "t": 39600.0, "title": "Stóra súrefnisbyltingin"}, {"time": "11:25", "t": 41100.0, "title": "Fyrstu kjarnfrumungarnir (Eukaryotes)"}, {"time": "11:35", "t": 41700.0, "title": "Fyrstu fjölfrumungarnir verða til"}, {"time": "11:36", "t": 41760.0, "title": "Kynæxlun verður til"}, {"time": "11:45", "t": 42300.0, "title": "Fyrstu einföldu dýrin"}, {"time": "11:52", "t": 42720.0, "title": "Kambríumsprengingin"}, {"time": "11:55", "t": 42900.0, "title": "Fyrstu plönturnar á landi"}, {"time": "11:56", "t": 42960.0, "title": "Fyrstu dýrin á landi (Froskdýr/Amphibians og skordýr/Insects)"}, {"time": "11:57", "t": 43020.0, "title": "Stóri dauðinn"}, {"time": "11:58", "t": 43080.0, "title": "Risaeðlurnar verða til"}, {"time": "11:59:10", "t": 43150.0, "title": "Risaeðlurnar deyja út"}, {"time": "11:59:20", "t": 43160.0, "title": "Spendýr og fuglar fjölga sér mikið"}, {"time": "11:59:50", "t": 43190.0, "title": "Fyrstu mannaparnir (hominids) koma fram"}, {"time": "11:59:59", "t": 43199.0, "title": "Hinn vitiborni maður (Homo sapiens) kemur fram"}, {"time": "11:59:59.95", "t": 43199.95, "title": "Mannkynssagan hefst"}, {"time": "11:59:59.9935", "t": 43199.9935, "title": "Eldurinn í Bókasafni Alexandríu"}, {"time": "12:00", "t": 43200.0, "title": "Ég"}];
+document.documentElement.lang='is';
+const $=s=>document.querySelector(s), NS='http://www.w3.org/2000/svg', svg=$('#clock');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+const mk=(n,a,p=svg)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);p.appendChild(e);return e};
+const pt=(t,r)=>{const a=t/43200*2*Math.PI;return[r*Math.sin(a),-r*Math.cos(a)]};
+const clip=mk('clipPath',{id:'win'},mk('defs',{}));mk('circle',{r:196},clip);
+const face=mk('g',{},mk('g',{'clip-path':'url(#win)'}));
+const lens=mk('circle',{r:196,fill:'none',stroke:'#ffffff55','stroke-width':1.5,opacity:0});
+mk('circle',{r:186,class:'face'},face);
+for(let i=0;i<60;i++){const big=i%5==0,[x,y]=pt(i*720,174),[u,v]=pt(i*720,big?158:167);mk('line',{x1:x,y1:y,x2:u,y2:v,class:'tick'+(big?' big':'')},face)}
+for(let h=1;h<=12;h++){const[x,y]=pt(h*3600,138);mk('text',{x,y},face).textContent=h}
+const arc=mk('circle',{id:'arc',r:186,transform:'rotate(-90)',pathLength:43200},face);
+const dots=E.map((e,i)=>{const[x,y]=pt(e.t,186),d=mk('circle',{cx:x,cy:y,r:4.5,class:'dot'},face);mk('title',{},d).textContent=e.time+' – '+e.title;d.onclick=()=>secs[i].scrollIntoView();return d});
+const hh=mk('line',{id:'hh',class:'hand',y1:14,y2:-88},face),mh=mk('line',{id:'mh',class:'hand',y1:18,y2:-128},face);
+mk('circle',{r:7,fill:'#fff'},face);
+const secs=[...document.querySelectorAll('section.ev')], cards=secs.map(s=>s.firstElementChild);
+const read=$('#read');
+let anchors=[],target=0,shown=0,vel=0,active=-1,raf=0,last=0;
+const narrow=matchMedia('(max-width:760px)');
+// line on screen where an event counts as "now"
+const focusY=()=>narrow.matches?$('.side').offsetHeight+(innerHeight-$('.side').offsetHeight)*.3:innerHeight*.5;
+function measure(){anchors=cards.map((c,i)=>{const r=secs[i].getBoundingClientRect();return scrollY+(narrow.matches?r.top+60:r.top+r.height/2)})}
+const pad=n=>String(n).padStart(2,'0');
+function fmt(t){const h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=Math.floor(t%60);return h+':'+pad(m)+(t>=43140?':'+pad(s):'')}
+function hue(t){return t<33000?265:t<35400?28:t<42720?165:t<43190?95:40}
+function onScroll(){
+ const y=scrollY+focusY();let i=0;while(i<E.length-1&&y>=anchors[i+1])i++;
+ let f=i<E.length-1?Math.min(1,Math.max(0,(y-anchors[i])/(anchors[i+1]-anchors[i]))):0;
+ const g=Math.min(1,Math.max(0,(f-.2)/.6)),s=g*g*(3-2*g);
+ target=E[i].t+((E[i+1]||E[i]).t-E[i].t)*s;
+ const n=f>.5?i+1:i;
+ if(n!==active){active=n;dots.forEach((d,k)=>d.setAttribute('class','dot'+(k<n?' past':k==n?' now':'')));document.body.style.setProperty('--h',hue(E[n].t))}
+ if(!reduce.matches){const H=innerHeight,top=narrow.matches?$('.side').offsetHeight:0;
+  cards.forEach(c=>{const r=c.parentElement.getBoundingClientRect();if(r.bottom<-H||r.top>2*H)return;
+   const enter=Math.min(1,Math.max(0,(r.top-top-(H-top)*.25)/(H*.6))), leave=Math.min(1,Math.max(0,(top+(H-top)*.35-r.bottom)/(H*.3)));
+   c.style.opacity=1-Math.max(enter,leave)*.9;
+   c.style.transform=narrow.matches?`translateY(${enter*40}px) scale(${1-enter*.08})`:`translate(${enter*90}px,${enter*70-leave*60}px) scale(${1-enter*.18+leave*.12})`})}
+ wake();
+}
+function draw(){
+ const t=shown;
+ hh.setAttribute('transform',`rotate(${t/120})`);mh.setAttribute('transform',`rotate(${(t%3600)/10})`);
+ // from 11:00 the ring and dots switch to the last hour, so they line up with the minute hand
+ const m=Math.min(1,Math.max(0,(t-39600)/1500)),q=m*m*(3-2*m);
+ const frac=x=>x<39600?x/43200:x/43200*(1-q)+(x-39600)/3600*q;
+ arc.style.strokeDasharray=`${frac(t)*43200} 43200`;arc.style.opacity=frac(t)*43200<1?0:1;
+ dots.forEach((d,i)=>{const[x,y]=pt(frac(E[i].t)*43200,186),o=E[i].t<39600?1-q:1;
+  d.setAttribute('cx',x);d.setAttribute('cy',y);d.style.opacity=o;d.style.pointerEvents=o<.5?'none':''});
+ const near=E[active]&&Math.abs(E[active].t-t)<(E[active].t>43198?.004:.6);
+ read.textContent=near?E[active].time:fmt(t);
+ // towards the end the view zooms in on 12, where the last events crowd together
+ const g=Math.min(1,Math.max(0,(t-42780)/370)),p=g*g*(3-2*g),k=1+1.2*p;
+ face.setAttribute('transform',`scale(${k}) translate(0 ${186-(186-56*p)/k})`);
+ const z=Math.sqrt(k);svg.style.setProperty('--z',z);
+ dots.forEach(d=>d.setAttribute('r',4.5/z));
+ lens.style.opacity=p;
+}
+// critically damped spring: follows the scroll, can be reversed at any moment
+function step(now){
+ const dt=Math.min(.032,(now-last)/1000||.016);last=now;
+ if(reduce.matches){shown=target;vel=0}
+ else{const w=14;vel+=(w*w*(target-shown)-2*w*vel)*dt;shown+=vel*dt}
+ const done=Math.abs(target-shown)<.0005&&Math.abs(vel)<.005;
+ if(done){shown=target;vel=0}
+ draw();stars();
+ raf=done?0:requestAnimationFrame(step);
+}
+function wake(){if(!raf){last=performance.now();raf=requestAnimationFrame(step)}}
+// stars rush outward as you scroll, like an expanding universe
+const cv=$('#sky'),cx=cv.getContext('2d');
+const S=Array.from({length:230},()=>({a:Math.random()*6.283,d:Math.random(),z:.3+Math.random()*.7}));
+function size(){const k=devicePixelRatio||1;cv.width=innerWidth*k;cv.height=innerHeight*k;cx.setTransform(k,0,0,k,0,0)}
+function stars(){const W=innerWidth,H=innerHeight,R=Math.hypot(W,H)/2,p=reduce.matches?0:scrollY/2600;
+ cx.clearRect(0,0,W,H);cx.fillStyle='#dfe6ff';
+ for(const s of S){const d=(s.d+p*s.z)%1,r=d*d*R+8;cx.globalAlpha=Math.min(.8,d*1.4)*s.z;cx.beginPath();cx.arc(W/2+Math.cos(s.a)*r,H/2+Math.sin(s.a)*r,.4+d*s.z*1.4,0,7);cx.fill()}
+ cx.globalAlpha=1}
+function reset(){size();measure();onScroll()}
+addEventListener('scroll',onScroll,{passive:true});addEventListener('resize',reset);
+document.fonts&&document.fonts.ready.then(reset);
+reset();
+</script>
+
+</body>
+</html>
